@@ -1,0 +1,17 @@
+{
+  "name": "gstsathi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GSTSathi: multi-agent GST reconciliation assistant for Indian small businesses",
+  "scripts": {
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
