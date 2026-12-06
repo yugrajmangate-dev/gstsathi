@@ -31,6 +31,9 @@ const TOLERANCE = 1; // rupees, for rounding differences
 
 export const totalTax = (inv: Invoice) => inv.igst + inv.cgst + inv.sgst;
 
+// Identifies an invoice across books, GSTR-2B and agent outputs.
+export const invoiceKey = (inv: Pick<Invoice, 'supplierGstin' | 'invoiceNo'>) => `${inv.supplierGstin}|${inv.invoiceNo}`;
+
 // "INV/0042/24-25", "inv-42/2024-25" and "INV 42 24 25" normalize to comparable keys.
 export function normalizeInvoiceNo(no: string): string {
   return no
@@ -70,32 +73,35 @@ function compare(books: Invoice, g: Invoice): string[] {
 
 export function reconcile(books: Invoice[], gstr2b: Invoice[]): Reconciliation {
   const unused = new Set(gstr2b.map((_, i) => i));
-  const results: MatchResult[] = [];
+  const slots: (MatchResult | undefined)[] = new Array(books.length);
+  const sameSupplier = (b: Invoice) => [...unused].filter((i) => gstr2b[i]!.supplierGstin === b.supplierGstin);
 
-  for (const b of books) {
-    const sameSupplier = [...unused].filter((i) => gstr2b[i]!.supplierGstin === b.supplierGstin);
+  // Pass 1: exact invoice numbers for every book entry, so a typo-tolerant match
+  // can never take a 2B invoice that another book entry matches exactly.
+  books.forEach((b, bi) => {
     const key = normalizeInvoiceNo(b.invoiceNo);
-    const exact = sameSupplier.find((i) => normalizeInvoiceNo(gstr2b[i]!.invoiceNo) === key);
-
-    if (exact !== undefined) {
-      unused.delete(exact);
-      const g = gstr2b[exact]!;
-      const diffs = compare(b, g);
-      if (diffs.length) {
-        results.push({ status: 'amount_mismatch', books: b, gstr2b: g, differences: diffs, itcAtRisk: Math.max(0, totalTax(b) - totalTax(g)) });
-      } else if (b.invoiceDate !== g.invoiceDate) {
-        results.push({ status: 'date_mismatch', books: b, gstr2b: g, differences: [`date: books ${b.invoiceDate} vs 2B ${g.invoiceDate}`], itcAtRisk: 0 });
-      } else {
-        results.push({ status: 'matched', books: b, gstr2b: g, differences: [], itcAtRisk: 0 });
-      }
-      continue;
+    const exact = sameSupplier(b).find((i) => normalizeInvoiceNo(gstr2b[i]!.invoiceNo) === key);
+    if (exact === undefined) return;
+    unused.delete(exact);
+    const g = gstr2b[exact]!;
+    const diffs = compare(b, g);
+    if (diffs.length) {
+      slots[bi] = { status: 'amount_mismatch', books: b, gstr2b: g, differences: diffs, itcAtRisk: Math.max(0, totalTax(b) - totalTax(g)) };
+    } else if (b.invoiceDate !== g.invoiceDate) {
+      slots[bi] = { status: 'date_mismatch', books: b, gstr2b: g, differences: [`date: books ${b.invoiceDate} vs 2B ${g.invoiceDate}`], itcAtRisk: 0 };
+    } else {
+      slots[bi] = { status: 'matched', books: b, gstr2b: g, differences: [], itcAtRisk: 0 };
     }
+  });
 
-    // Fuzzy: same supplier and amounts, dates within 3 days, and invoice numbers that differ
-    // by a typo (1 edit for short numbers, 2 for long ones). Dates keep monthly bills with
-    // identical amounts (rent, subscriptions) from being paired with each other.
+  // Pass 2, among what is left: same supplier and amounts, dates within 3 days, and
+  // invoice numbers that differ by a typo (1 edit for short numbers, 2 for long ones).
+  // Dates keep monthly bills with identical amounts (rent, subscriptions) apart.
+  books.forEach((b, bi) => {
+    if (slots[bi]) return;
+    const key = normalizeInvoiceNo(b.invoiceNo);
     const maxEdits = key.length >= 8 ? 2 : 1;
-    const fuzzy = sameSupplier.find((i) => {
+    const fuzzy = sameSupplier(b).find((i) => {
       const g = gstr2b[i]!;
       return (
         editDistance(normalizeInvoiceNo(g.invoiceNo), key) <= maxEdits &&
@@ -106,13 +112,13 @@ export function reconcile(books: Invoice[], gstr2b: Invoice[]): Reconciliation {
     if (fuzzy !== undefined) {
       unused.delete(fuzzy);
       const g = gstr2b[fuzzy]!;
-      results.push({ status: 'probable_match', books: b, gstr2b: g, differences: [`invoice no: books ${b.invoiceNo} vs 2B ${g.invoiceNo}`], itcAtRisk: totalTax(b) });
-      continue;
+      slots[bi] = { status: 'probable_match', books: b, gstr2b: g, differences: [`invoice no: books ${b.invoiceNo} vs 2B ${g.invoiceNo}`], itcAtRisk: totalTax(b) };
+    } else {
+      slots[bi] = { status: 'missing_in_2b', books: b, differences: ['Supplier has not reported this invoice in GSTR-1'], itcAtRisk: totalTax(b) };
     }
+  });
 
-    results.push({ status: 'missing_in_2b', books: b, differences: ['Supplier has not reported this invoice in GSTR-1'], itcAtRisk: totalTax(b) });
-  }
-
+  const results = slots as MatchResult[];
   for (const i of unused) {
     results.push({ status: 'missing_in_books', gstr2b: gstr2b[i], differences: ['In GSTR-2B but not in your purchase register'], itcAtRisk: 0 });
   }

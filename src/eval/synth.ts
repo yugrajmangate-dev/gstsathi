@@ -19,7 +19,8 @@ export interface Dataset {
   truth: Map<string, MatchStatus>; // key: gstin|invoiceNo of the books invoice (or of the 2B one if books has none)
 }
 
-export const caseKey = (inv: Invoice) => `${inv.supplierGstin}|${inv.invoiceNo}`;
+export { invoiceKey as caseKey } from '../core/reconcile.js';
+import { invoiceKey as caseKey } from '../core/reconcile.js';
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 const OWN_STATE = '27'; // the buyer is in Maharashtra
@@ -71,8 +72,16 @@ export function synthesize(seed = 42, count = 300): Dataset {
       books.push(inv);
       gstr2b.push({ ...inv, invoiceNo: inv.invoiceNo.replace('/1', '/I') });
       truth.set(caseKey(inv), 'probable_match');
-    } else if (roll < 0.95) {
+    } else if (roll < 0.92) {
       books.push(inv); truth.set(caseKey(inv), 'missing_in_2b');
+    } else if (roll < 0.96) {
+      // Twin bills: same supplier, day and amount, numbers one character apart; only the
+      // second was filed. Guards against a typo match stealing the exact match.
+      const twin = { ...inv, invoiceNo: inv.invoiceNo.replace('/26-27', 'A/26-27') };
+      books.push(inv, twin);
+      gstr2b.push({ ...twin });
+      truth.set(caseKey(inv), 'missing_in_2b');
+      truth.set(caseKey(twin), 'matched');
     } else {
       gstr2b.push(inv); truth.set(caseKey(inv), 'missing_in_books');
     }

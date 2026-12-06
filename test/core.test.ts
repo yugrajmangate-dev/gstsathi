@@ -73,3 +73,9 @@ test('monthly bills with the same amount are not paired as typos', () => {
   );
   assert.deepEqual(results.map((r) => r.status), ['missing_in_2b', 'missing_in_books']);
 });
+
+test('an exact match later in the books wins over an earlier typo match', () => {
+  // DL/76 was never filed by the supplier; DL/77 was. Same supplier, date and amount.
+  const { results } = reconcile([inv({ invoiceNo: 'DL/76' }), inv({ invoiceNo: 'DL/77' })], [inv({ invoiceNo: 'DL/77' })]);
+  assert.deepEqual(results.map((r) => `${r.books?.invoiceNo}:${r.status}`), ['DL/76:missing_in_2b', 'DL/77:matched']);
+});
