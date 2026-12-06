@@ -6,7 +6,8 @@
   "description": "GSTSathi: multi-agent GST reconciliation assistant for Indian small businesses",
   "scripts": {
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval": "tsx src/eval/score.ts"
   },
   "license": "MIT",
   "devDependencies": {
