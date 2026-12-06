@@ -40,7 +40,8 @@ export function synthesize(seed = 42, count = 300): Dataset {
   for (let i = 0; i < count; i++) {
     const supplierGstin = pick(suppliers);
     const taxableValue = Math.round(1000 + r() * 99000);
-    const tax = Math.round(taxableValue * pick([0.05, 0.12, 0.18, 0.28]) * 100) / 100;
+    // GST 2.0 slabs (from 22 Sep 2025); 18% is the most common rate for B2B purchases.
+    const tax = Math.round(taxableValue * pick([0.05, 0.18, 0.18, 0.4]) * 100) / 100;
     const inter = supplierGstin.slice(0, 2) !== OWN_STATE;
     const day = 1 + Math.floor(r() * 25);
     const inv: Invoice = {
