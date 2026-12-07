@@ -11,7 +11,8 @@ Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: REA
 - 2026-12-08: importers: purchase register CSV (loose column names, duplicates skipped) and GSTR-2B JSON (portal layouts or a plain list).
 - 2026-12-08: Gemini client: own retries honouring retryDelay, timeouts, permanent errors for invalid answers; intake sends files the model rejects to review; report adds actions for invoices missing from the books and AI-flagged purchases.
 - 2026-12-08: HTTP API (node:http) and React UI: live pipeline, totals and actions, follow-up approvals, invoice previews, audit trail, resume. Checked in Chrome on the built app: full sample run, approval, previews; no console errors or CSP violations.
-- 2026-12-08: README (problem, architecture diagram, setup, API, limits), render.yaml, .env.example.
+- 2026-12-08: README (problem, architecture diagram, setup, API, limits), render.yaml (Node 26), .env.example, MIT LICENSE (package.json already declared MIT).
+- 2026-12-08: deploy rehearsal: fresh clone, `npm ci --include=dev && npm run build && npm start` with default paths; the sample run through the API gave the expected totals (₹1,17,531 eligible, ₹29,280 at risk, ₹700 blocked, 4 follow-ups). The Linux esbuild binary is in the lockfile.
 - Checks on 2026-12-08: 53 tests pass (`npm test`), `npm run typecheck` clean (server and web), `npm run build` OK, eval 100% (seed 42 with 521 cases, seed 2026 with 300).
 
 ## Waiting on user
