@@ -17,11 +17,17 @@ create table if not exists events (
   type text not null, data text not null, at text not null
 );
 create index if not exists events_by_run on events (run_id, id);
+create table if not exists run_meta (run_id text primary key, meta text not null);
+create table if not exists decisions (
+  run_id text not null, kind text not null, ref text not null, action text not null,
+  note text, at text not null, primary key (run_id, kind, ref)
+);
 `;
 
 export type RunStatus = 'running' | 'done' | 'failed';
 
 export interface RunEvent {
+  id: number;
   step: string | null;
   type: string;
   data: Record<string, unknown>;
@@ -33,6 +39,25 @@ export interface StepRecord {
   status: RunStatus;
   attempts: number;
   error: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+export interface RunRecord {
+  id: string;
+  status: RunStatus;
+  createdAt: string;
+  finishedAt: string | null;
+  meta: Record<string, unknown>;
+}
+
+// A person's decision on something an agent produced, such as approving a follow-up draft.
+export interface Decision {
+  kind: string;
+  ref: string;
+  action: string;
+  note: string | null;
+  at: string;
 }
 
 const now = () => new Date().toISOString();
@@ -92,20 +117,82 @@ export class RunStore {
   }
 
   steps(runId: string): StepRecord[] {
-    return this.db.prepare('select name, status, attempts, error from steps where run_id = ? order by started_at, rowid').all(runId) as unknown as StepRecord[];
+    return this.db
+      .prepare('select name, status, attempts, error, started_at as startedAt, finished_at as finishedAt from steps where run_id = ? order by started_at, rowid')
+      .all(runId) as unknown as StepRecord[];
+  }
+
+  // Outputs of the finished steps, in the order they ran.
+  outputs(runId: string): Record<string, unknown> {
+    const rows = this.db.prepare("select name, output from steps where run_id = ? and status = 'done' order by started_at, rowid").all(runId) as {
+      name: string;
+      output: string;
+    }[];
+    return Object.fromEntries(rows.map((r) => [r.name, JSON.parse(r.output) as unknown]));
   }
 
   log(runId: string, step: string | null, type: string, data: Record<string, unknown> = {}) {
     this.db.prepare('insert into events (run_id, step, type, data, at) values (?, ?, ?, ?, ?)').run(runId, step, type, JSON.stringify(data), now());
   }
 
-  events(runId: string): RunEvent[] {
-    const rows = this.db.prepare('select step, type, data, at from events where run_id = ? order by id').all(runId) as {
+  // The audit trail, optionally only the events after a given event id.
+  events(runId: string, afterId = 0): RunEvent[] {
+    const rows = this.db.prepare('select id, step, type, data, at from events where run_id = ? and id > ? order by id').all(runId, afterId) as {
+      id: number;
       step: string | null;
       type: string;
       data: string;
       at: string;
     }[];
-    return rows.map((r) => ({ step: r.step, type: r.type, data: JSON.parse(r.data) as Record<string, unknown>, at: r.at }));
+    return rows.map((r) => ({ id: r.id, step: r.step, type: r.type, data: JSON.parse(r.data) as Record<string, unknown>, at: r.at }));
+  }
+
+  setMeta(runId: string, meta: Record<string, unknown>) {
+    this.db.prepare('insert into run_meta (run_id, meta) values (?, ?) on conflict (run_id) do update set meta = excluded.meta').run(runId, JSON.stringify(meta));
+  }
+
+  run(runId: string): RunRecord | null {
+    const row = this.db
+      .prepare('select r.id, r.status, r.created_at, r.finished_at, m.meta from runs r left join run_meta m on m.run_id = r.id where r.id = ?')
+      .get(runId) as { id: string; status: RunStatus; created_at: string; finished_at: string | null; meta: string | null } | undefined;
+    if (!row) return null;
+    return { id: row.id, status: row.status, createdAt: row.created_at, finishedAt: row.finished_at, meta: row.meta ? (JSON.parse(row.meta) as Record<string, unknown>) : {} };
+  }
+
+  // The initial state the run was started with.
+  initialState<S>(runId: string): S | null {
+    const row = this.db.prepare('select input from runs where id = ?').get(runId) as { input: string } | undefined;
+    return row ? (JSON.parse(row.input) as S) : null;
+  }
+
+  runIdsWithStatus(status: RunStatus): string[] {
+    return (this.db.prepare('select id from runs where status = ? order by created_at').all(status) as { id: string }[]).map((r) => r.id);
+  }
+
+  // Records (or changes) a person's decision and adds it to the audit trail.
+  decide(runId: string, kind: string, ref: string, action: string, note: string | null = null): Decision {
+    const decision: Decision = { kind, ref, action, note, at: now() };
+    this.db
+      .prepare(
+        `insert into decisions (run_id, kind, ref, action, note, at) values (?, ?, ?, ?, ?, ?)
+         on conflict (run_id, kind, ref) do update set action = excluded.action, note = excluded.note, at = excluded.at`,
+      )
+      .run(runId, kind, ref, action, note, decision.at);
+    this.log(runId, null, 'decision', { kind, ref, action, ...(note ? { note } : {}) });
+    return decision;
+  }
+
+  decisions(runId: string): Decision[] {
+    return this.db.prepare('select kind, ref, action, note, at from decisions where run_id = ? order by at').all(runId) as unknown as Decision[];
+  }
+
+  // Deletes runs created before the given time, with everything recorded about them.
+  deleteRunsBefore(isoTime: string): number {
+    const ids = (this.db.prepare('select id from runs where created_at < ?').all(isoTime) as { id: string }[]).map((r) => r.id);
+    for (const id of ids) {
+      for (const table of ['events', 'steps', 'decisions', 'run_meta']) this.db.prepare(`delete from ${table} where run_id = ?`).run(id);
+      this.db.prepare('delete from runs where id = ?').run(id);
+    }
+    return ids.length;
   }
 }

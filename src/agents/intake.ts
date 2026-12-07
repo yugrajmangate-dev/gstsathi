@@ -1,10 +1,12 @@
 // Intake agent: invoice images or PDFs -> validated invoices, or the human review queue.
 // The model only reads the document; every value is then checked by deterministic rules.
 import { validateInvoice, type ExtractedInvoice, type Finding } from '../core/rules.js';
+import { LlmError } from '../llm/provider.js';
 import type { AgentContext } from './context.js';
 
 export interface InvoiceDocument {
   id: string;
+  name?: string; // file name, for people
   mimeType: string;
   base64: string;
 }
@@ -81,13 +83,24 @@ export function coerceExtraction(raw: unknown): (ExtractedInvoice & { confidence
 export async function runIntake(documents: InvoiceDocument[], ctx: AgentContext): Promise<IntakeOutput> {
   const out: IntakeOutput = { invoices: [], review: [] };
   for (const doc of documents) {
-    const raw = await ctx.llm.json({
-      task: 'extract-invoice',
-      system: SYSTEM,
-      prompt: 'Extract the fields of this invoice.',
-      schema: EXTRACTION_SCHEMA,
-      images: [{ mimeType: doc.mimeType, base64: doc.base64 }],
-    });
+    let raw: unknown;
+    try {
+      raw = await ctx.llm.json({
+        task: 'extract-invoice',
+        system: SYSTEM,
+        prompt: 'Extract the fields of this invoice.',
+        schema: EXTRACTION_SCHEMA,
+        images: [{ mimeType: doc.mimeType, base64: doc.base64 }],
+      });
+    } catch (err) {
+      // Rate limits and outages fail the step so the orchestrator retries it; a file the
+      // model rejects goes to a person instead of stopping the whole month.
+      if (err instanceof LlmError && err.retryable) throw err;
+      const message = err instanceof Error ? err.message : String(err);
+      out.review.push({ documentId: doc.id, invoice: null, findings: [{ rule: 'unreadable', severity: 'error', message: 'The model could not read this file; enter the invoice by hand.' }] });
+      ctx.log('intake.model-error', { documentId: doc.id, message: message.slice(0, 200) });
+      continue;
+    }
     const extracted = coerceExtraction(raw);
     if (!extracted) {
       out.review.push({ documentId: doc.id, invoice: null, findings: [{ rule: 'unreadable', severity: 'error', message: 'Could not read the invoice fields; enter them by hand.' }] });

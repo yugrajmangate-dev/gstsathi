@@ -47,9 +47,23 @@ export function buildReport(state: MonthState): MonthReport {
   const { reconciliation, compliance, intake, followUps = [] } = state;
   const totals = compliance?.totals ?? { eligible: 0, atRisk: 0, blocked: 0 };
   const review = intake?.review.length ?? 0;
+  const items = compliance?.items ?? [];
+  const notInBooks = items.filter((i) => i.status === 'missing_in_books');
+  const flagged = items.filter((i) => i.assessment.reasons.some((r) => r.rule === 'possibly-blocked'));
+  const atRiskOf = (list: typeof items) => rupees(list.reduce((s, i) => s + i.assessment.atRisk, 0));
   const actions: string[] = [];
   if (review) actions.push(`Check ${review} invoice${review === 1 ? '' : 's'} in the review queue before they enter the books.`);
+  if (notInBooks.length) {
+    const one = notInBooks.length === 1;
+    actions.push(
+      `Check ${notInBooks.length} invoice${one ? ' that is' : 's that are'} in GSTR-2B but not in your books (${atRiskOf(notInBooks)} of credit); record ${one ? 'it if it is' : 'them if they are'} yours.`,
+    );
+  }
   if (followUps.length) actions.push(`Approve and send ${followUps.length} supplier follow-up${followUps.length === 1 ? '' : 's'} to recover ${rupees(followUps.reduce((s, f) => s + f.atRisk, 0))} of credit.`);
+  if (flagged.length) {
+    const one = flagged.length === 1;
+    actions.push(`Confirm how ${flagged.length} purchase${one ? '' : 's'} flagged by AI ${one ? 'was' : 'were'} used (${atRiskOf(flagged)}) before claiming ${one ? 'it' : 'them'}.`);
+  }
   if (totals.blocked) actions.push(`Do not claim ${rupees(totals.blocked)} of blocked or time-barred credit.`);
   if (totals.eligible) actions.push(`Claim ${rupees(totals.eligible)} of eligible credit in GSTR-3B for ${state.input.period}.`);
   return {
