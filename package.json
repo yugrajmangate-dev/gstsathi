@@ -5,14 +5,27 @@
   "type": "module",
   "description": "GSTSathi: multi-agent GST reconciliation assistant for Indian small businesses",
   "scripts": {
+    "dev": "npm run build:web && tsx watch src/server/main.ts",
+    "build": "npm run build:web && npm run build:server",
+    "build:web": "esbuild web/src/main.tsx --bundle --minify --sourcemap --target=es2022 --define:process.env.NODE_ENV=\\\"production\\\" --entry-names=app --outdir=public/assets",
+    "build:server": "esbuild src/server/main.ts --bundle --platform=node --format=esm --target=node24 --packages=external --sourcemap --outfile=dist/server.js",
+    "start": "node --enable-source-maps dist/server.js",
     "test": "tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "eval": "tsx src/eval/score.ts"
   },
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
