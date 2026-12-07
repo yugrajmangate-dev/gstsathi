@@ -1,19 +1,29 @@
 # Status: 2-zyrelyx-ai-agents (GSTSathi)
 
-Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Design: docs/ARCHITECTURE.md.
+Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: README.md. Design: docs/ARCHITECTURE.md.
 
 ## Done
-- 2026-12-07: registration form prefilled (user ticks 2 boxes + Register).
 - 2026-12-07: core: GSTIN validation, two-pass reconciliation, GST rules (dated rate slabs, invoice validation, ITC eligibility under 16(2)(aa), 16(4), Rule 37, 17(5)).
 - 2026-12-07: agents (intake, compliance, follow-up), Gemini + mock providers, SQLite run store, orchestrator with retries and resume, the monthly pipeline.
 - 2026-12-07: eval with 7 fault types; 100% on seeds 1, 42, 2026 (it scores the old single-pass matcher at 91.9%).
-- Tests: 28 passing (`npm test`), `npm run typecheck` clean.
+- 2026-12-08: registered on Devpost (listed under "Your hackathons"; solo).
+- 2026-12-08: sample month (Sahyadri Engineering Works, Nov 2026) with 3 real PDF invoices from a dependency-free PDF writer; scripted offline model with Marathi, Hindi and English drafts and one simulated 429.
+- 2026-12-08: importers: purchase register CSV (loose column names, duplicates skipped) and GSTR-2B JSON (portal layouts or a plain list).
+- 2026-12-08: Gemini client: own retries honouring retryDelay, timeouts, permanent errors for invalid answers; intake sends files the model rejects to review; report adds actions for invoices missing from the books and AI-flagged purchases.
+- 2026-12-08: HTTP API (node:http) and React UI: live pipeline, totals and actions, follow-up approvals, invoice previews, audit trail, resume. Checked in Chrome on the built app: full sample run, approval, previews; no console errors or CSP violations.
+- 2026-12-08: README (problem, architecture diagram, setup, API, limits), render.yaml, .env.example.
+- Checks on 2026-12-08: 53 tests pass (`npm test`), `npm run typecheck` clean (server and web), `npm run build` OK, eval 100% (seed 42 with 521 cases, seed 2026 with 300).
 
 ## Waiting on user
-- Free Gemini API key from Google AI Studio, saved by you in `.env` as `GEMINI_API_KEY=...` (any time now; it lets me test real extraction early).
-- Render account (free) for the live deployment.
+- Free Gemini API key from Google AI Studio, saved by you in `.env` as `GEMINI_API_KEY=...`. Needed to test real extraction and "Run on Gemini".
+- Render account (free) for the live deployment; then set GEMINI_API_KEY there.
 
 ## Next (me)
-1. HTTP API (upload invoices + GSTR-2B JSON, start run, run status and audit trail, approve follow-ups) and a React UI with an offline demo mode.
-2. Verify Gemini on real invoice images (`responseJsonSchema`, model name); extraction eval on rendered invoices.
-3. Deploy, README with setup, architecture diagram, demo video script.
+1. With the key: run the sample month on Gemini; confirm `gemini-flash-latest` and `responseJsonSchema`; extraction eval on the sample PDFs and on photos of them.
+2. Deploy to Render, put the live link in README.
+3. Test the GSTR-2B importer with a real portal download (an anonymised one).
+4. Demo video script, an architecture image for Devpost, submission text.
+
+## Known gaps
+- Credit notes, amendments, imports and ISD are reported, not reconciled.
+- On Render's free tier the SQLite file is lost on restart (fine for the demo).
