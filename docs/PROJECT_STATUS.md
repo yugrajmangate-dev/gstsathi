@@ -19,6 +19,8 @@ Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: REA
 - Free Gemini API key from Google AI Studio, saved by you in `.env` as `GEMINI_API_KEY=...`. Needed to test real extraction and "Run on Gemini".
 - Render account (free) for the live deployment; then set GEMINI_API_KEY there.
 
+- 2026-12-08: walkthrough video script (docs/VIDEO_SCRIPT.md, 5 minutes, weighted to architecture and failure handling) and Devpost text (docs/SUBMISSION.md). Check the scene 3 Gemini claims against the first real Gemini run.
+
 ## Next (me)
 1. With the key: run the sample month on Gemini; confirm `gemini-flash-latest` and `responseJsonSchema`; extraction eval on the sample PDFs and on photos of them.
 2. Deploy to Render, put the live link in README.
