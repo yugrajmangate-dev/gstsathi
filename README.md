@@ -4,6 +4,8 @@ A team of AI agents that closes an Indian small business's GST month. They read 
 
 **Live demo:** coming soon · **Walkthrough video:** coming soon
 
+![GSTSathi report for a sample month: eligible credit, credit at risk, blocked credit and the to-do list](docs/media/3-report.jpg)
+
 ## The problem
 
 A GST-registered business in India can claim input tax credit (ITC) only for invoices its suppliers have reported in GSTR-1, which then appear in the buyer's GSTR-2B. Every month someone has to match the purchase register against GSTR-2B, chase suppliers who filed late, short or with the wrong invoice number, and keep blocked credits (Section 17(5)) and time-barred ones out of the claim. Small businesses do this by hand in Excel or pay an accountant to. Mistakes mean lost credit, interest or a notice.
