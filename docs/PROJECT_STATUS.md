@@ -30,3 +30,5 @@ Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: REA
 ## Known gaps
 - Credit notes, amendments, imports and ISD are reported, not reconciled.
 - On Render's free tier the SQLite file is lost on restart (fine for the demo).
+
+- 2026-12-10: Devpost draft "GSTSathi" filled (overview, story with architecture and setup, tags, repo link) and docs/GSTSathi-architecture-and-setup.pdf uploaded as the required file. Not submitted. Still open: live Render link (add to Try it out and story), YouTube video, terms tick, final submit.
