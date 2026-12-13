@@ -16,14 +16,13 @@ Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: REA
 - Checks on 2026-12-08: 53 tests pass (`npm test`), `npm run typecheck` clean (server and web), `npm run build` OK, eval 100% (seed 42 with 521 cases, seed 2026 with 300).
 
 ## Waiting on user
-- Free Gemini API key from Google AI Studio, saved by you in `.env` as `GEMINI_API_KEY=...`. Needed to test real extraction and "Run on Gemini".
-- Render account (free) for the live deployment; then set GEMINI_API_KEY there.
+- Demo video by Dec 24, then the final Devpost review and submit.
 
 - 2026-12-08: walkthrough video script (docs/VIDEO_SCRIPT.md, 5 minutes, weighted to architecture and failure handling) and Devpost text (docs/SUBMISSION.md). Check the scene 3 Gemini claims against the first real Gemini run.
 
 ## Next (me)
 1. With the key: run the sample month on Gemini; confirm `gemini-flash-latest` and `responseJsonSchema`; extraction eval on the sample PDFs and on photos of them.
-2. Deploy to Render, put the live link in README.
+2. Done 2026-12-14: deployed to Render, live link in README.
 3. Test the GSTR-2B importer with a real portal download (an anonymised one).
 4. Demo video script, an architecture image for Devpost, submission text.
 
@@ -34,3 +33,4 @@ Submit by Wed Dec 30 (deadline Thu Dec 31, 8:45 PM IST). Overview and setup: REA
 - 2026-12-10: Devpost draft "GSTSathi" filled (overview, story with architecture and setup, tags, repo link) and docs/GSTSathi-architecture-and-setup.pdf uploaded as the required file. Not submitted. Still open: live Render link (add to Try it out and story), YouTube video, terms tick, final submit.
 - 2026-12-10: screenshots of the app (home, running, report, follow-ups) taken from a local run of the sample month, plus a 3:2 cover; uploaded to the Devpost thumbnail and gallery with captions, saved. Images in docs/media; report screenshot in the README.
 - 2026-12-14: first real Gemini run (key in .env). Sample month on gemini-flash-lite-latest: 36 s, every step first attempt, same totals as the scripted model (eligible 1,17,531, at risk 29,280, blocked 700), both faulty invoices sent to review, 4 drafts written by the model in English, Hindi and Marathi. Default model changed from gemini-flash-latest (227 s, 503s and a small free quota). Next: Render deploy, then the GSTSathi video by Dec 24; check photos of invoices, not only PDFs.
+- 2026-12-14: live at https://gstsathi.onrender.com (Render free plan, Singapore). Checked through the live API: the sample month finishes on the scripted model in 8 s and on gemini-flash-lite-latest in 12 s, both with the expected totals (eligible 1,17,531, at risk 29,280, blocked 700, 4 drafts).

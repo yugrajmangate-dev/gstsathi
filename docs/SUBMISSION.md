@@ -1,6 +1,8 @@
 # Devpost submission draft (Zyrelyx Global AI Hackathon)
 
-Fields still open: live demo URL (Render), YouTube link, repository link, final review by the entrant. Check scene 3's Gemini claims (GSTIN finding, hampers suggestion) against the first real Gemini run.
+Live demo: https://gstsathi.onrender.com
+
+Fields still open: YouTube link, repository link, final review by the entrant. Check scene 3's Gemini claims (GSTIN finding, hampers suggestion) against the first real Gemini run.
 
 - **Project name:** GSTSathi
 - **Tagline:** A team of AI agents that closes an Indian small business's GST month: reads invoices, reconciles GSTR-2B, applies the ITC rules and drafts supplier follow-ups in their language.
