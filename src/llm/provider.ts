@@ -59,7 +59,7 @@ export class GeminiProvider implements LlmProvider {
 
   constructor(
     private readonly apiKey: string,
-    private readonly model = 'gemini-flash-latest',
+    private readonly model = 'gemini-flash-lite-latest',
     private readonly fetchFn: typeof fetch = fetch,
     retry: RetryPolicy = {},
   ) {

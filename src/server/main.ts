@@ -14,7 +14,7 @@ mkdirSync(dirname(dbPath), { recursive: true });
 const store = new RunStore(dbPath);
 
 const key = process.env.GEMINI_API_KEY?.trim();
-const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest';
+const model = process.env.GEMINI_MODEL?.trim() || 'gemini-flash-lite-latest';
 const app = createApp({
   store,
   publicDir: resolve(process.env.PUBLIC_DIR || 'public'),

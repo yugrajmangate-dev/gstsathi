@@ -18,3 +18,4 @@ Decisions, requirements and lessons go here.
 - 2026-12-08: TypeScript 7 reports side-effect imports of unknown modules (TS2882); `web/src/env.d.ts` declares `*.css`.
 - 2026-12-08: npm 11 skips package install scripts unless approved; esbuild still works because its binary comes from the `@esbuild/<platform>` optional package.
 - 2026-12-08: follow-ups are listed in the order of the books (by invoice date), not by amount; the first demo test expected otherwise and was corrected.
+- 2026-12-14: default model is `gemini-flash-lite-latest`. On the 3 sample PDFs it read every field as well as flash, in 1 to 3 s instead of 15 to 45 s; flash also returned 503 (high demand) and ran out of free quota during testing. Override with GEMINI_MODEL.

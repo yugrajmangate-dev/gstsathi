@@ -114,7 +114,7 @@ export async function runCompliance(recon: Reconciliation, facts: ComplianceFact
         rule: 'possibly-blocked',
         severity: 'warning',
         section: category.section,
-        message: `Possibly ${category.label.toLowerCase()} (Section ${category.section}), suggested by AI${suggestion.reason ? `: ${suggestion.reason}` : ''}. Confirm how it is used before claiming.`,
+        message: `Possibly ${category.label.toLowerCase()} (Section ${category.section}), suggested by AI${suggestion.reason ? `: ${suggestion.reason.replace(/[.\s]+$/, '')}` : ''}. Confirm how it is used before claiming.`,
       });
     }
     return {
