@@ -1,6 +1,7 @@
 // Follow-up agent: one draft per supplier whose filings hold back your credit.
 // Drafts are never sent automatically; a person approves each one. A model draft is
 // used only if it names every invoice; otherwise a plain template is used.
+import { round2 } from '../core/money.js';
 import { LlmError } from '../llm/provider.js';
 import type { ComplianceItem, ComplianceOutput } from './compliance.js';
 import type { AgentContext, Language } from './context.js';
@@ -89,7 +90,7 @@ export async function runFollowUps(
       if (err instanceof LlmError && err.retryable) throw err;
       ctx.log('followup.model-unavailable', { supplierGstin: gstin, message: String(err) });
     }
-    const atRisk = Math.round(items.reduce((sum, i) => sum + i.assessment.atRisk, 0) * 100) / 100;
+    const atRisk = round2(items.reduce((sum, i) => sum + i.assessment.atRisk, 0));
     drafts.push({
       supplierGstin: gstin,
       supplierName: items[0]?.supplierName,

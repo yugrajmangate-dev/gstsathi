@@ -119,7 +119,31 @@ export const MONTH_STEPS: StepDef<MonthState, AgentContext>[] = [
   },
 ];
 
+// A document as the run's stored input keeps it: the file itself is in the store's files table.
+export type StoredDocument = Omit<InvoiceDocument, 'base64'> & { bytes: number; base64?: string };
+export type StoredMonthInput = Omit<MonthInput, 'documents'> & { documents: StoredDocument[] };
+
+export const storedInput = (input: MonthInput): StoredMonthInput => ({
+  ...input,
+  documents: input.documents.map(({ base64, ...d }) => ({ ...d, bytes: Buffer.byteLength(base64, 'base64') })),
+});
+
+// The month a run was started with, with its files put back. Runs stored before files had
+// their own table still carry them inline.
+export function loadMonthInput(store: RunStore, runId: string): MonthInput | null {
+  const input = store.initialState<{ input: StoredMonthInput }>(runId)?.input;
+  if (!input) return null;
+  const documents: InvoiceDocument[] = [];
+  for (const { bytes: _bytes, base64, ...d } of input.documents) {
+    const data = base64 ?? store.file(runId, d.id)?.base64;
+    if (data === undefined) return null;
+    documents.push({ ...d, base64: data });
+  }
+  return { ...input, documents };
+}
+
 export function runMonth(store: RunStore, runId: string, input: MonthInput, llm: LlmProvider, options?: RunOptions) {
+  store.saveFiles(runId, input.documents);
   return runSteps<MonthState, AgentContext>(
     store,
     runId,
@@ -133,5 +157,6 @@ export function runMonth(store: RunStore, runId: string, input: MonthInput, llm:
       log: (type, data) => store.log(runId, step, type, data),
     }),
     options,
+    (state) => ({ ...state, input: storedInput(state.input) }),
   );
 }

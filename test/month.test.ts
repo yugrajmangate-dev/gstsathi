@@ -5,7 +5,7 @@ import { gstinCheckChar } from '../src/core/gstin.js';
 import { invoiceKey, type Invoice } from '../src/core/reconcile.js';
 import { LlmError, MockProvider, type JsonRequest, type MockHandler } from '../src/llm/provider.js';
 import { RunStore } from '../src/orchestrator/store.js';
-import { runMonth, type MonthInput } from '../src/pipeline/month.js';
+import { loadMonthInput, runMonth, type MonthInput } from '../src/pipeline/month.js';
 
 const make = (first13: string) => first13 + 'Z' + gstinCheckChar(first13 + 'Z');
 const BUYER = make('27BBBBB1111B1'); // Maharashtra
@@ -167,4 +167,17 @@ test('model output is coerced or rejected, never trusted', () => {
   assert.equal(coerceExtraction({ invoiceNo: 'A/1', invoiceDate: '01/11/2026', taxableValue: 1, igst: 0, cgst: 0, sgst: 0 }), null);
   assert.equal(coerceExtraction({ invoiceNo: 'A/1', invoiceDate: '2026-11-01', taxableValue: -5, igst: 0, cgst: 0, sgst: 0 }), null);
   assert.equal(coerceExtraction('not json'), null);
+});
+
+test('a run stores its files once, apart from its input, and gets them back for a resume', async () => {
+  const store = new RunStore();
+  const input = monthInput();
+  await runMonth(store, 'files', input, new MockProvider(handlers()), noSleep);
+  const stored = store.initialState<{ input: { documents: Record<string, unknown>[] } }>('files')!.input;
+  assert.deepEqual(stored.documents, [
+    { id: 'scan-1', mimeType: 'image/jpeg', bytes: 6 },
+    { id: 'scan-2', mimeType: 'image/jpeg', bytes: 6 },
+  ]);
+  assert.equal(store.file('files', 'scan-2')?.base64, b64('scan-2'));
+  assert.deepEqual(loadMonthInput(store, 'files'), input);
 });
