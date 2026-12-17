@@ -1,6 +1,7 @@
 // Intake agent: invoice images or PDFs -> validated invoices, or the human review queue.
 // The model only reads the document; every value is then checked by deterministic rules.
 import { validateInvoice, type ExtractedInvoice, type Finding } from '../core/rules.js';
+import { text as str } from '../io/values.js';
 import { LlmError } from '../llm/provider.js';
 import type { AgentContext } from './context.js';
 
@@ -54,7 +55,6 @@ const num = (v: unknown): number => {
   if (typeof v === 'string' && v.trim()) return Number(v.replace(/[₹,\s]/g, ''));
   return NaN;
 };
-const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 // Model output is untrusted: coerce it into an invoice or reject it.
 export function coerceExtraction(raw: unknown): (ExtractedInvoice & { confidence: number }) | null {

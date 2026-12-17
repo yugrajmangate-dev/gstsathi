@@ -1,4 +1,5 @@
 // Renders a GST tax invoice as a one-page PDF (layout of a typical Indian B2B invoice).
+import { round2 } from '../core/money.js';
 import { PdfPage, type Rgb } from './pdf.js';
 
 export interface Party {
@@ -34,7 +35,6 @@ export const STATE_NAMES: Record<string, string> = {
   '33': 'Tamil Nadu',
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 const money = (n: number) => n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const displayDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 

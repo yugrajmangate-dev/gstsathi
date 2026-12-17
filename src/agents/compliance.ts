@@ -5,6 +5,7 @@
 import { invoiceKey, type MatchStatus, type Reconciliation } from '../core/reconcile.js';
 import { assessItc, BLOCKED_CATEGORIES, type Assessment } from '../core/rules.js';
 import { LlmError } from '../llm/provider.js';
+import { round2 } from '../core/money.js';
 import type { AgentContext } from './context.js';
 
 export interface ComplianceFacts {
@@ -74,8 +75,6 @@ async function suggestCategories(purchases: { key: string; description: string }
   }
   return suggestions;
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export async function runCompliance(recon: Reconciliation, facts: ComplianceFacts, ctx: AgentContext): Promise<ComplianceOutput> {
   const descriptions = facts.descriptions ?? {};

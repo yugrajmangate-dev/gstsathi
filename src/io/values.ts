@@ -35,7 +35,9 @@ export function parseAmount(raw: unknown): number | null {
   return Number(s);
 }
 
-export const round2 = (n: number) => Math.round(n * 100) / 100;
+export { round2 } from '../core/money.js';
+
+export const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 // RFC 4180 CSV: quoted fields, doubled quotes, CRLF. Also reads semicolon- or tab-separated text.
 export function parseCsv(text: string): string[][] {
