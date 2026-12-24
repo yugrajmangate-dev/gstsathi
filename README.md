@@ -26,7 +26,7 @@ A GST-registered business in India can claim input tax credit (ITC) only for inv
 | Matching books with GSTR-2B | A deterministic two-pass matcher; the model never decides a match |
 | Whether credit is eligible | Rules for Sections 16(2)(aa), 16(4), Rule 37 and 17(5) |
 | Spotting blocked purchases that keyword rules miss | Gemini may suggest a 17(5) category; a suggestion can only move credit to "at risk" for a person to confirm, never block it |
-| Supplier messages | Gemini drafts; a draft is used only if it names every invoice, otherwise a template; a person approves before anything is sent |
+| Supplier messages | Gemini drafts; a draft is used only if it names every invoice and is in the right script, otherwise a template; a person approves before anything is sent |
 
 ## Architecture
 

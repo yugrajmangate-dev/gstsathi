@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { devanagariShare } from '../src/agents/followup.js';
 import { coerceExtraction } from '../src/agents/intake.js';
 import { gstinCheckChar } from '../src/core/gstin.js';
 import { invoiceKey, type Invoice } from '../src/core/reconcile.js';
@@ -45,14 +46,18 @@ function monthInput(): MonthInput {
   };
 }
 
+const invoiceNos = (req: JsonRequest) => (JSON.parse(req.prompt) as { invoices: { invoiceNo: string }[] }).invoices.map((i) => i.invoiceNo).join(', ');
+
 // A model that reads the scans, classifies nothing as blocked and drafts grounded messages.
 function handlers(over: Record<string, MockHandler> = {}): Record<string, MockHandler> {
   return {
     'extract-invoice': (req: JsonRequest) => SCANS[req.images![0]!.base64],
     'classify-purchases': () => ({ items: [] }),
     'draft-followup': (req: JsonRequest) => {
-      const p = JSON.parse(req.prompt) as { invoices: { invoiceNo: string }[] };
-      return { subject: 'GST follow-up', body: `Please check ${p.invoices.map((i) => i.invoiceNo).join(', ')}.` };
+      const invoices = invoiceNos(req);
+      return /Write in Marathi/.test(req.system)
+        ? { subject: 'GST पाठपुरावा', body: `नमस्कार, कृपया ${invoices} तपासा.` }
+        : { subject: 'GST follow-up', body: `Please check ${invoices}.` };
     },
     ...over,
   };
@@ -157,6 +162,43 @@ test('ungrounded drafts and a missing classifier fall back safely', async () => 
   const types = store.events('nov').map((e) => e.type);
   assert.ok(types.includes('compliance.classifier-unavailable'));
   assert.ok(types.includes('followup.ungrounded'));
+});
+
+test('a Hindi or Marathi draft in Latin letters is asked for again, then replaced by the template', async () => {
+  // Marathi written in Latin letters, as the model sometimes does.
+  const latin = (req: JsonRequest) => ({ subject: 'GST follow-up', body: `Namaskar, kripaya ${invoiceNos(req)} tapasa.` });
+  const wrongScript = (store: RunStore) =>
+    store.events('nov').filter((e) => e.type === 'followup.wrong-script').map((e) => [e.data.language, e.data.willRetry]);
+
+  // Fixed when asked again.
+  let llm = new MockProvider(handlers({ 'draft-followup': (req) => (/not in Devanagari/.test(req.system) ? handlers()['draft-followup']!(req) : latin(req)) }));
+  let store = new RunStore();
+  let result = await runMonth(store, 'nov', monthInput(), llm, noSleep);
+  assert.deepEqual(result.state.followUps!.map((f) => [f.supplierName, f.language, f.source]), [
+    ['Shree Steel', 'mr', 'model'],
+    ['Deccan Logistics', 'en', 'model'],
+  ]);
+  assert.match(result.state.followUps![0]!.body, /कृपया SS\/2/);
+  assert.equal(llm.calls.filter((c) => c.task === 'draft-followup').length, 3, 'one extra request, for the Marathi draft only');
+  assert.match(llm.calls.find((c) => c.task === 'draft-followup')!.system, /Write in Marathi, in Devanagari script/);
+  assert.deepEqual(wrongScript(store), [['mr', true]]);
+
+  // Still in Latin letters: the template is used, and labelled English.
+  llm = new MockProvider(handlers({ 'draft-followup': latin }));
+  store = new RunStore();
+  result = await runMonth(store, 'nov', monthInput(), llm, noSleep);
+  assert.deepEqual(result.state.followUps!.map((f) => [f.supplierName, f.language, f.source]), [
+    ['Shree Steel', 'en', 'template'],
+    ['Deccan Logistics', 'en', 'model'],
+  ]);
+  assert.deepEqual(wrongScript(store), [['mr', true], ['mr', false]]);
+});
+
+test('the Devanagari share ignores names, invoice numbers and GST terms', () => {
+  assert.equal(devanagariShare('Namaskar, kripaya SS/2 tapasa.'), 0);
+  assert.equal(devanagariShare('Dear Shree Steel team, please check SS/2.', ['Shree Steel', 'SS/2']), 0);
+  assert.equal(devanagariShare('नमस्कार Shree Steel टीम, GSTR-2B मध्ये SS/2 नाही. GST', ['Shree Steel', 'SS/2']), 1);
+  assert.equal(devanagariShare(''), 0);
 });
 
 test('model output is coerced or rejected, never trusted', () => {
