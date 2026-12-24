@@ -54,7 +54,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Reconciliation eval** (`npm run eval -- 42 521`): synthetic months with valid GSTINs, GST 2.0 rates and 7 labelled fault types, including twin invoices. The two-pass matcher scores 100%. The eval found a real bug in the first, single-pass version, which scored 91.9%.
 - **Sample month, end to end**: a test runs all five agents on the sample month and checks every count, verdict and rupee total.
-- **53 automated tests** (`npm test`) cover the rules, matcher, agents, orchestrator (retries, resume after a restart), importers, Gemini client and HTTP API.
+- **55 automated tests** (`npm test`) cover the rules, matcher, agents, orchestrator (retries, resume after a restart), importers, Gemini client and HTTP API.
 
 ## Try it
 

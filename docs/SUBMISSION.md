@@ -25,7 +25,7 @@ Anyone can try a realistic sample month without an API key (scripted offline mod
 - **Orchestration**: an explicit graph with durable runs in SQLite (built into Node): step outputs, an audit trail of every step, model outcome, retry and human decision. A failed run resumes at the failed step, also after a restart.
 - **Failure handling in layers**: the Gemini client retries 429, 5xx and network errors, honouring Gemini's retry delay; the orchestrator retries steps with backoff; each agent has a safe fallback when the model fails for good.
 - **Untrusted model output**: every answer is coerced into a schema and checked by rules before use.
-- **Evaluation**: synthetic months with valid GSTINs, GST 2.0 rates and 7 labelled fault types. The eval caught a matching-order bug (91.9% to 100% after the fix); 53 automated tests.
+- **Evaluation**: synthetic months with valid GSTINs, GST 2.0 rates and 7 labelled fault types. The eval caught a matching-order bug (91.9% to 100% after the fix); 55 automated tests.
 - **Zero runtime dependencies**: Node's HTTP server and SQLite; React and esbuild only at build time. The sample invoices are real PDFs from a small PDF writer, so the same month runs on Gemini.
 - **Public demo safety**: rationed Gemini runs, 24-hour retention, upload signature checks, JSON-only POSTs, strict Content Security Policy.
 
