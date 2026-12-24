@@ -16,7 +16,7 @@ GSTSathi runs the monthly close with five steps:
 1. **Intake agent**: Gemini reads invoice PDFs and photos into a schema; rules then check every field (GSTIN check digit, billed-to GSTIN, place of supply, CGST = SGST, the rate for that date). Doubtful invoices go to a review queue.
 2. **Reconciliation agent**: a deterministic two-pass matcher (exact numbers, then typo-tolerant), so the model never decides a match.
 3. **Compliance agent**: Sections 16(2)(aa), 16(4), Rule 37 and 17(5) with sector exceptions decide each rupee. Gemini may suggest a blocked category the keywords missed, which only moves credit to "at risk" for a person to confirm.
-4. **Follow-up agent**: one message per supplier in English, Hindi or Marathi. A draft is used only if it names every invoice; a person approves before anything is sent.
+4. **Follow-up agent**: one message per supplier in English, Hindi or Marathi. A draft is used only if it names every invoice and, for Hindi or Marathi, is in Devanagari; a person approves before anything is sent.
 5. **Report**: what to claim in GSTR-3B, what to chase, what to leave out.
 
 Anyone can try a realistic sample month without an API key (scripted offline model), or upload their own purchase register CSV and GSTR-2B JSON.

@@ -211,7 +211,7 @@ export function FollowUps({ followUps, onDecide }: { followUps: FollowUpView[]; 
   return (
     <div className="stack">
       <p className="small muted">
-        Nothing is sent automatically. A model draft is used only if it names every invoice; otherwise a plain template is used. Approve a draft, then copy it or open it in
+        Nothing is sent automatically. A model draft is used only if it names every invoice and is in the right script; otherwise a plain template is used. Approve a draft, then copy it or open it in
         your email app.
       </p>
       <div className="drafts">
@@ -340,6 +340,8 @@ function describe(e: RunEvent, names: Record<string, string>): string {
       return `${n('drafts')} drafts, ${n('fromModel')} written by the model`;
     case 'followup.ungrounded':
       return `The model's draft to ${names[String(d.supplierGstin)] ?? String(d.supplierGstin)} left out an invoice; used the template`;
+    case 'followup.wrong-script':
+      return `The model's ${d.language === 'mr' ? 'Marathi' : 'Hindi'} draft to ${names[String(d.supplierGstin)] ?? String(d.supplierGstin)} was not in Devanagari script; ${d.willRetry ? 'asked again' : 'used the template'}`;
     case 'followup.model-unavailable':
       return `No model draft for ${names[String(d.supplierGstin)] ?? String(d.supplierGstin)}; used the template`;
     case 'decision':
