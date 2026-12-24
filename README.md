@@ -2,7 +2,7 @@
 
 A team of AI agents that closes an Indian small business's GST month. They read purchase invoices, match the books with GSTR-2B, check each rupee of input tax credit against the CGST Act, and draft follow-ups to suppliers in English, Hindi or Marathi. A person approves anything that leaves the business.
 
-**Live demo:** [gstsathi.onrender.com](https://gstsathi.onrender.com) (free hosting, so the first load can take up to a minute) · **Walkthrough video:** coming soon
+**Live demo:** [gstsathi.onrender.com](https://gstsathi.onrender.com) (free hosting, so the first load can take up to a minute) · **Walkthrough video:** [youtu.be/wCV45r6vCYo](https://youtu.be/wCV45r6vCYo)
 
 ![GSTSathi report for a sample month: eligible credit, credit at risk, blocked credit and the to-do list](docs/media/3-report.jpg)
 
