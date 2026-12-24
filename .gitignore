@@ -7,3 +7,6 @@ data/
 dist/
 public/assets/
 !.env.example
+
+# demo video work files
+video/
