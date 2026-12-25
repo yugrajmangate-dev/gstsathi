@@ -3,6 +3,7 @@
 // 1 Feb 2026), ITC conditions of Section 16 and blocked credits of Section 17(5).
 // Decision support, not legal advice; sources in docs/NOTES.md.
 import { validateGstin } from './gstin.js';
+import { round2 } from './money.js';
 import { daysBetween, totalTax, type Invoice, type MatchResult } from './reconcile.js';
 
 export interface Finding {
@@ -26,7 +27,6 @@ export function ratesOn(date: string): number[] {
 }
 
 export const stateOf = (gstin: string) => gstin.slice(0, 2);
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export interface ExtractedInvoice extends Invoice {
   buyerGstin?: string;

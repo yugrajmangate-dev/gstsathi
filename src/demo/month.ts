@@ -3,6 +3,7 @@
 // scripted model (offline, no key) or on Gemini.
 import type { Business, Language } from '../agents/context.js';
 import { gstinCheckChar } from '../core/gstin.js';
+import { round2 } from '../core/money.js';
 import { invoiceKey, type Invoice } from '../core/reconcile.js';
 import type { MonthInput } from '../pipeline/month.js';
 import { invoiceAmounts, renderInvoicePdf, type InvoiceSpec, type Party } from './invoice.js';
@@ -11,7 +12,6 @@ const gstin = (state: string, pan: string) => {
   const first14 = `${state}${pan}1Z`;
   return first14 + gstinCheckChar(first14);
 };
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 interface Supplier extends Party {
   language: Language;
@@ -178,8 +178,20 @@ export interface DemoMonth {
   readings: Record<string, Record<string, unknown>>;
 }
 
+// The sample PDFs never change, so they are rendered once, on first use.
+let rendered: { pdf: Buffer; base64: string }[] | null = null;
+function renderedScans() {
+  rendered ??= SCANS.map((s) => {
+    const pdf = renderInvoicePdf(s.spec);
+    return { pdf, base64: pdf.toString('base64') };
+  });
+  return rendered;
+}
+
+// Fresh objects on every call (callers may keep or change them); only the PDFs are shared.
 export function demoMonth(): DemoMonth {
-  const documents = SCANS.map((s) => ({ id: s.id, name: s.name, mimeType: 'application/pdf', pdf: renderInvoicePdf(s.spec) }));
+  const pdfs = renderedScans();
+  const documents = SCANS.map((s, i) => ({ id: s.id, name: s.name, mimeType: 'application/pdf', pdf: pdfs[i]!.pdf }));
   const readings = Object.fromEntries(
     SCANS.map((s) => {
       const a = invoiceAmounts(s.spec);
@@ -208,7 +220,7 @@ export function demoMonth(): DemoMonth {
       today: DEMO_TODAY,
       business: { ...DEMO_BUSINESS },
       books: BOOKS.map(([inv]) => ({ ...inv })),
-      documents: documents.map((d) => ({ id: d.id, name: d.name, mimeType: d.mimeType, base64: d.pdf.toString('base64') })),
+      documents: documents.map((d, i) => ({ id: d.id, name: d.name, mimeType: d.mimeType, base64: pdfs[i]!.base64 })),
       gstr2b: gstr2b(),
       descriptions: Object.fromEntries(BOOKS.map(([inv, what]) => [invoiceKey(inv), what])),
       supplierLanguages: languages,
