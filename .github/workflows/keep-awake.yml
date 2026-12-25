@@ -1,0 +1,33 @@
+# Keeps the free Render service awake while judges may open it, so the first click does not wait for a cold
+# start (about 13 s). Judging: SLAY HACKS Dec 26-31, GenHacks Dec 27 - Jan 7, Zyrelyx Jan 1-8 (IST). It switches
+# itself on for that window only, so Render's free hours last. To keep it awake at another time, set the
+# repository variable KEEP_AWAKE_URL; delete the variable to go back to the judging window.
+name: keep-awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /api/health inside the judging window or when KEEP_AWAKE_URL is set
+        env:
+          OVERRIDE_URL: ${{ vars.KEEP_AWAKE_URL }}
+          DEFAULT_URL: https://gstsathi.onrender.com/api/health
+          # Dec 26, 00:00 IST to Jan 8, 18:00 IST, as Unix seconds.
+          WINDOW_START: '1798223400'
+          WINDOW_END: '1799411400'
+        run: |
+          now=$(date -u +%s)
+          if [ -n "$OVERRIDE_URL" ]; then
+            url="$OVERRIDE_URL"
+          elif [ "$now" -ge "$WINDOW_START" ] && [ "$now" -lt "$WINDOW_END" ]; then
+            url="$DEFAULT_URL"
+          else
+            echo "Outside the judging window and no KEEP_AWAKE_URL: nothing to do."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 60 "$url" > /dev/null
+          echo "Pinged $url"
