@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { GeminiProvider } from '../llm/provider.js';
 import { RunStore } from '../orchestrator/store.js';
 import { createApp } from './app.js';
+import { startKeepAwake } from './keepAwake.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
@@ -40,6 +41,10 @@ if (resumed.length) console.log(`Resumed ${resumed.length} interrupted run(s).`)
 app.server.listen(port, () => {
   console.log(`GSTSathi on http://localhost:${port} (models: scripted${key ? `, gemini:${model}` : '; set GEMINI_API_KEY to add Gemini'})`);
 });
+
+// On Render, RENDER_EXTERNAL_URL is the service's public address.
+const keep = startKeepAwake({ url: process.env.KEEP_AWAKE_URL || process.env.RENDER_EXTERNAL_URL, until: process.env.KEEP_AWAKE_UNTIL });
+if (keep) console.log(`Keep-awake: visiting ${keep.target} every 10 minutes until ${new Date(keep.until).toISOString()}.`);
 
 // Runs in progress are durable: they resume at their unfinished step on the next start.
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
