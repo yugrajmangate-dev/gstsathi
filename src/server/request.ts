@@ -4,6 +4,7 @@ import { validateGstin } from '../core/gstin.js';
 import { demoMonth } from '../demo/month.js';
 import { importBooks } from '../io/books.js';
 import { importGstr2b } from '../io/gstr2b.js';
+import { text as str } from '../io/values.js';
 import type { MonthInput } from '../pipeline/month.js';
 import type { ModelChoice, RunMeta } from './view.js';
 
@@ -40,7 +41,6 @@ export interface PreparedRun {
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
-const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
 function readDocuments(raw: unknown, errors: string[]): InvoiceDocument[] {
   if (raw === undefined) return [];

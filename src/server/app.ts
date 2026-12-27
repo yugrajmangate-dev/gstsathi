@@ -12,7 +12,7 @@ import type { RunOptions } from '../orchestrator/runner.js';
 import type { RunStore } from '../orchestrator/store.js';
 import { runMonth, type MonthInput } from '../pipeline/month.js';
 import { prepareRun, SECTORS, UPLOAD_LIMITS } from './request.js';
-import { buildProgress, buildRunView, documentInfo, runInput, type FollowUpView, type ModelChoice, type RunMeta } from './view.js';
+import { buildProgress, buildRunView, documentInfo, followUpViews, runInput, runMeta, type ModelChoice, type RunMeta } from './view.js';
 
 export interface LiveModel {
   name: string;
@@ -146,7 +146,7 @@ class RunManager {
   }
 
   start(id: string, input: MonthInput, meta: RunMeta) {
-    this.store.setMeta(id, meta as unknown as Record<string, unknown>);
+    this.store.setMeta(id, meta);
     this.launch(id, input, meta.model);
   }
 
@@ -193,7 +193,7 @@ export function createApp(options: AppOptions): App {
   };
 
   const findRun = (id: string) => {
-    const run = store.run(id);
+    const run = store.run<RunMeta>(id);
     if (!run) throw new HttpError(404, 'not-found', 'No run with this id. Runs are deleted after 24 hours.');
     return run;
   };
@@ -283,7 +283,8 @@ export function createApp(options: AppOptions): App {
       /^\/api\/runs\/([\w-]+)\/documents\/([\w-]+)$/,
       (_req, res, [id, docId]) => {
         findRun(id!);
-        const doc = runInput(store, id!)?.documents.find((d) => d.id === docId);
+        // Reads the one file, not the whole run; older runs kept their files in the input.
+        const doc = store.file(id!, docId!) ?? runInput(store, id!)?.documents.find((d) => d.id === docId);
         if (!doc) throw new HttpError(404, 'not-found', 'No such document in this run.');
         const name = (doc.name ?? doc.id).replace(/"/g, '');
         send(res, 200, Buffer.from(doc.base64, 'base64'), {
@@ -302,9 +303,8 @@ export function createApp(options: AppOptions): App {
         const run = findRun(id!);
         if (runs.isActive(id!)) throw new HttpError(409, 'running', 'This run is still running.');
         if (run.status === 'done') throw new HttpError(409, 'finished', 'This run has already finished.');
-        const meta = run.meta as unknown as RunMeta;
-        if (meta.model === 'gemini') requireLive(req);
-        runs.launch(id!, runInput(store, id!)!, meta.model);
+        if (run.meta.model === 'gemini') requireLive(req);
+        runs.launch(id!, runInput(store, id!)!, run.meta.model);
         send(res, 202, { id });
       },
     ],
@@ -317,11 +317,9 @@ export function createApp(options: AppOptions): App {
         const body = await readJson(req, 64 * 1024);
         const action = (body as { action?: unknown } | null)?.action;
         if (action !== 'approve' && action !== 'reject') throw new HttpError(400, 'bad-request', 'action must be "approve" or "reject".');
-        const view = buildRunView(store, id!, runs.isActive(id!))!;
-        if (!view.state.followUps?.some((f) => f.supplierGstin === gstin)) throw new HttpError(404, 'not-found', 'No follow-up draft for this supplier.');
+        if (!followUpViews(store, id!)?.some((f) => f.supplierGstin === gstin)) throw new HttpError(404, 'not-found', 'No follow-up draft for this supplier.');
         store.decide(id!, 'follow-up', gstin!, action === 'approve' ? 'approved' : 'rejected');
-        const updated = buildRunView(store, id!, runs.isActive(id!))!.state.followUps!.find((f) => f.supplierGstin === gstin) as FollowUpView;
-        send(res, 200, updated);
+        send(res, 200, followUpViews(store, id!)!.find((f) => f.supplierGstin === gstin));
       },
     ],
   ];
@@ -376,7 +374,7 @@ export function createApp(options: AppOptions): App {
       const resumed: string[] = [];
       for (const id of store.runIdsWithStatus('running')) {
         if (runs.isActive(id)) continue;
-        const meta = store.run(id)?.meta as unknown as RunMeta | undefined;
+        const meta = runMeta(store, id);
         const input = runInput(store, id);
         if (!meta || !input || (meta.model === 'gemini' && !liveModel)) {
           store.log(id, null, 'run.interrupted', { reason: 'The server restarted and could not resume this run.' });

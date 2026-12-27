@@ -80,3 +80,17 @@ test('a failed run resumes at the failed step, even from a new process', async (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('old runs are deleted with everything recorded about them, files included', () => {
+  const store = new RunStore();
+  store.createRun('old', { x: 1 });
+  store.saveFiles('old', [{ id: 'doc-1', name: 'a.pdf', mimeType: 'application/pdf', base64: 'JVBERi0=' }]);
+  store.log('old', null, 'run.started');
+  store.setMeta('old', { label: 'old' });
+  const cutoff = new Date(Date.now() + 1000).toISOString();
+  assert.equal(store.deleteRunsBefore(cutoff), 1);
+  assert.equal(store.run('old'), null);
+  assert.equal(store.file('old', 'doc-1'), null);
+  assert.deepEqual(store.events('old'), []);
+  assert.equal(store.lastEventId('old'), 0);
+});

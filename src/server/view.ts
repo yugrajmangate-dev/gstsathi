@@ -5,7 +5,7 @@ import type { FollowUpDraft } from '../agents/followup.js';
 import type { IntakeOutput, InvoiceDocument } from '../agents/intake.js';
 import type { Reconciliation } from '../core/reconcile.js';
 import type { RunEvent, RunStatus, RunStore, StepRecord } from '../orchestrator/store.js';
-import { MONTH_STEPS, type MonthInput, type MonthReport, type MonthState } from '../pipeline/month.js';
+import { loadMonthInput, MONTH_STEPS, type MonthInput, type MonthReport, type MonthState, type StoredMonthInput } from '../pipeline/month.js';
 
 export type ModelChoice = 'scripted' | 'gemini';
 
@@ -61,36 +61,44 @@ export interface ProgressView {
   lastEventId: number;
 }
 
-export const documentInfo = (d: InvoiceDocument): DocumentInfo => ({
+export const documentInfo = (d: InvoiceDocument | StoredMonthInput['documents'][number]): DocumentInfo => ({
   id: d.id,
   name: d.name ?? d.id,
   mimeType: d.mimeType,
-  bytes: Buffer.byteLength(d.base64, 'base64'),
+  bytes: 'bytes' in d ? d.bytes : Buffer.byteLength(d.base64, 'base64'),
 });
 
 export const PIPELINE = MONTH_STEPS.map((s) => ({ name: s.name, agent: s.agent }));
 
-export function runInput(store: RunStore, id: string): MonthInput | null {
-  return store.initialState<MonthState>(id)?.input ?? null;
-}
+// The full input, files included: for resuming a run or serving one of its files.
+export const runInput = (store: RunStore, id: string): MonthInput | null => loadMonthInput(store, id);
 
-export function buildRunView(store: RunStore, id: string, active: boolean): RunView | null {
-  const run = store.run(id);
-  const input = runInput(store, id);
-  if (!run || !input) return null;
-  const merged = Object.assign({}, ...Object.values(store.outputs(id))) as Omit<MonthState, 'input'>;
+export const runMeta = (store: RunStore, id: string): RunMeta | null => store.run<RunMeta>(id)?.meta ?? null;
+
+// The follow-up drafts with the decisions people made on them.
+export function followUpViews(store: RunStore, id: string): FollowUpView[] | undefined {
+  const drafts = store.completedOutput(id, 'follow-up') as Pick<MonthState, 'followUps'> | undefined;
+  if (!drafts?.followUps) return undefined;
   const decisions = store.decisions(id).filter((d) => d.kind === 'follow-up');
-  const followUps = merged.followUps?.map((f): FollowUpView => {
+  return drafts.followUps.map((f): FollowUpView => {
     const decision = decisions.find((d) => d.ref === f.supplierGstin);
     return { ...f, status: (decision?.action as FollowUpStatus | undefined) ?? 'draft', decidedAt: decision?.at ?? null };
   });
+}
+
+export function buildRunView(store: RunStore, id: string, active: boolean): RunView | null {
+  const run = store.run<RunMeta>(id);
+  // The stored input, without loading the files themselves.
+  const input = store.initialState<{ input: StoredMonthInput }>(id)?.input;
+  if (!run || !input) return null;
+  const merged = Object.assign({}, ...Object.values(store.outputs(id))) as Omit<MonthState, 'input'>;
   return {
     id,
     status: run.status,
     interrupted: run.status === 'running' && !active,
     createdAt: run.createdAt,
     finishedAt: run.finishedAt,
-    meta: run.meta as unknown as RunMeta,
+    meta: run.meta,
     input: {
       business: input.business,
       period: input.period,
@@ -105,10 +113,10 @@ export function buildRunView(store: RunStore, id: string, active: boolean): RunV
       intake: merged.intake,
       reconciliation: merged.reconciliation,
       compliance: merged.compliance,
-      followUps,
+      followUps: followUpViews(store, id),
       report: merged.report,
     },
-    lastEventId: store.events(id).at(-1)?.id ?? 0,
+    lastEventId: store.lastEventId(id),
   };
 }
 

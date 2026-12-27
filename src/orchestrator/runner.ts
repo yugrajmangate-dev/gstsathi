@@ -31,9 +31,10 @@ export async function runSteps<S extends object, C>(
   initial: S,
   contextFor: (step: string) => C,
   options: RunOptions = {},
+  toStored: (initial: S) => unknown = (s) => s, // what to persist as the run's input
 ): Promise<RunResult<S>> {
   const { maxAttempts = 3, baseDelayMs = 500, sleep = defaultSleep } = options;
-  store.createRun(runId, initial);
+  store.createRun(runId, toStored(initial));
   store.log(runId, null, 'run.started', { steps: steps.map((s) => s.name) });
   let state = { ...initial };
 

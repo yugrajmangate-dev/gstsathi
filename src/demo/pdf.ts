@@ -1,6 +1,7 @@
 // A minimal PDF writer with no dependencies: one page, the standard Helvetica fonts,
 // text, lines and filled rectangles. It renders the demo invoices as real PDF files
 // that a browser can show and a vision model can read.
+import { round2 } from '../core/money.js';
 
 export type Rgb = [number, number, number];
 
@@ -43,7 +44,7 @@ export function textWidth(text: string, size: number, bold = false): number {
 // The standard fonts here cover printable ASCII only.
 const ascii = (s: string) => s.replace(/₹/g, 'Rs.').replace(/[^\x20-\x7e]/g, '?');
 const escape = (s: string) => s.replace(/[\\()]/g, (c) => `\\${c}`);
-const num = (n: number) => (Math.round(n * 100) / 100).toString();
+const num = (n: number) => round2(n).toString();
 const color = (c: Rgb) => c.map(num).join(' ');
 
 export class PdfPage {
